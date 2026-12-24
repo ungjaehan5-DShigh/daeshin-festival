@@ -156,6 +156,15 @@ body {
     text-transform: uppercase;
 }
 
+.badge-countdown {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 48px;
+    text-align: center;
+}
+
 /* ---------- Spike mark + wordmark ---------- */
 .spike {
     color: var(--ink);
@@ -370,6 +379,13 @@ body {
     margin-top: 24px;
     font-size: 14px;
     color: var(--muted);
+}
+
+.retry-btn {
+    margin-top: 16px;
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
 }
 
 .days {

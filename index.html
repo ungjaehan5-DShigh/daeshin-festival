@@ -22,7 +22,7 @@
         <ul class="nav-list">
             <li><a href="#hero">홈</a></li>
             <li><a href="#programs">프로그램</a></li>
-            <li><a href="#" id="intro-link">소개</a></li>
+            <li><a href="#detail-modal" id="intro-link">소개</a></li>
             <li><a href="#inquiry">문의</a></li>
         </ul>
         <a href="#programs" class="btn btn-primary nav-cta">프로그램 보기</a>
@@ -32,7 +32,7 @@
         <div class="hero-grid">
             <div class="hero-copy">
                 <div class="hero-meta">
-                    <span class="badge badge-coral" x-data="countdown()" x-text="label"></span>
+                    <span class="badge badge-coral badge-countdown" x-data="countdown()" x-text="label"></span>
                     <span class="presence" x-data="presence()" x-cloak x-show="count > 0">
                         <span class="presence-dot"></span> 지금 <strong x-text="count"></strong>명 보는 중
                     </span>
@@ -67,7 +67,7 @@
             <div class="announcement-list">
                 <template x-for="a in items" :key="a.id">
                     <article class="announcement" :class="{ 'is-pinned': a.is_pinned }">
-                        <span class="announcement-tag" x-show="a.is_pinned">고정</span>
+                        <span class="announcement-tag" x-show="a.is_pinned" x-cloak>고정</span>
                         <div class="announcement-body">
                             <h3 x-text="a.title"></h3>
                             <p x-text="a.body"></p>
@@ -75,7 +75,9 @@
                         <time class="announcement-date" x-text="formatDate(a.published_at)"></time>
                     </article>
                 </template>
-                <p class="schedule-status" x-show="loaded && items.length === 0">등록된 공지가 없습니다.</p>
+                <p class="schedule-status" x-show="!loaded" x-cloak>공지를 불러오는 중…</p>
+                <p class="schedule-status" x-show="loaded && items.length === 0" x-cloak>등록된 공지가 없습니다.</p>
+                <p class="schedule-status inquiry-error" x-show="error" x-text="error" x-cloak></p>
             </div>
         </div>
     </section>
@@ -85,6 +87,7 @@
             <h2 class="display display-md section-head">축제 프로그램</h2>
             <div class="days" id="days"></div>
             <p class="schedule-status" id="schedule-status">프로그램을 불러오는 중…</p>
+            <button id="retry-btn" class="btn btn-secondary retry-btn" type="button" style="display:none">다시 시도</button>
         </div>
     </section>
 
@@ -167,13 +170,39 @@
         var openBtn = document.getElementById('detail-btn');
         var introLink = document.getElementById('intro-link');
         var closeBtn = document.getElementById('modal-close');
+        var modalPanel = modal.querySelector('.modal');
+        var lastFocused = null;
+
+        function focusableEls() {
+            return modalPanel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        }
+
+        function trapFocus(e) {
+            if (e.key !== 'Tab') return;
+            var els = focusableEls();
+            if (els.length === 0) return;
+            var first = els[0];
+            var last = els[els.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
 
         function openModal(e) {
             if (e) e.preventDefault();
+            lastFocused = document.activeElement;
             modal.classList.add('open');
+            document.addEventListener('keydown', trapFocus);
+            setTimeout(function () { closeBtn.focus(); }, 50);
         }
         function closeModal() {
             modal.classList.remove('open');
+            document.removeEventListener('keydown', trapFocus);
+            if (lastFocused) lastFocused.focus();
         }
 
         openBtn.addEventListener('click', openModal);
@@ -183,7 +212,7 @@
             if (e.target === modal) closeModal();
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
         });
     </script>
 
@@ -251,10 +280,11 @@
             return {
                 items: [],
                 loaded: false,
+                error: '',
                 init: function () {
                     var self = this;
                     getFestivalId().then(function (fid) {
-                        if (!fid) { self.loaded = true; return; }
+                        if (!fid) { self.loaded = true; self.error = '축제 정보를 찾을 수 없습니다.'; return; }
                         sb.from('announcements')
                             .select('id,title,body,is_pinned,published_at')
                             .eq('festival_id', fid)
@@ -263,7 +293,8 @@
                             .order('is_pinned', { ascending: false })
                             .order('published_at', { ascending: false })
                             .then(function (r) {
-                                self.items = r.data || [];
+                                if (r.error) { self.error = '공지를 불러오지 못했습니다.'; }
+                                else { self.items = r.data || []; }
                                 self.loaded = true;
                             });
                     });
@@ -296,9 +327,11 @@
                             self.sending = false;
                             if (r.error) {
                                 self.error = '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+                                setTimeout(function () { self.error = ''; }, 5000);
                             } else {
                                 self.done = true;
                                 self.form = { name: '', email: '', message: '' };
+                                setTimeout(function () { self.done = false; }, 5000);
                             }
                         });
                     });
@@ -315,12 +348,16 @@
                     var ch = sb.channel('presence-festival', {
                         config: { presence: { key: key } }
                     });
-                    ch.on('presence', { event: 'sync' }, function () {
+                    var updateCount = function () {
                         self.count = Object.keys(ch.presenceState()).length;
-                    });
+                    };
+                    ch.on('presence', { event: 'sync' }, updateCount);
+                    ch.on('presence', { event: 'join' }, updateCount);
+                    ch.on('presence', { event: 'leave' }, updateCount);
                     ch.subscribe(function (status) {
                         if (status === 'SUBSCRIBED') {
-                            ch.track({ online_at: new Date().toISOString() });
+                            ch.track({ online_at: new Date().toISOString() }).then(updateCount);
+                            setTimeout(function () { ch.track({ online_at: new Date().toISOString() }).then(updateCount); }, 2500);
                         }
                     });
                 }
@@ -331,6 +368,7 @@
         (function () {
             var daysEl = document.getElementById('days');
             var statusEl = document.getElementById('schedule-status');
+            var retryBtn = document.getElementById('retry-btn');
             var programsById = {};
 
             function formatTime(p) {
@@ -425,22 +463,37 @@
 
             function highlightNowPlaying() {
                 var now = dayjs();
+                var today = now.format('YYYY-MM-DD');
                 Object.keys(programsById).forEach(function (id) {
                     var p = programsById[id];
                     var li = daysEl.querySelector('.program[data-id="' + id + '"]');
                     if (!li) return;
                     var playing = false;
-                    if (!p.is_all_day && p.start_time) {
+                    if (p.day_date !== today) {
+                        playing = false;
+                    } else if (!p.is_all_day && p.start_time) {
                         var start = dayjs(p.day_date + 'T' + p.start_time);
                         playing = now.isAfter(start.subtract(10, 'minute')) && now.isBefore(start.add(2, 'hour'));
+                    } else if (p.is_all_day) {
+                        var dayStart = dayjs(p.day_date + 'T08:00:00');
+                        var dayEnd = dayjs(p.day_date + 'T22:00:00');
+                        playing = now.isAfter(dayStart) && now.isBefore(dayEnd);
                     }
                     li.classList.toggle('now-playing', playing);
                 });
             }
 
             async function init() {
+                statusEl.style.display = '';
+                statusEl.textContent = '프로그램을 불러오는 중…';
+                retryBtn.style.display = 'none';
+
                 var fid = await getFestivalId();
-                if (!fid) { statusEl.textContent = '프로그램을 불러오지 못했습니다.'; return; }
+                if (!fid) {
+                    statusEl.textContent = '프로그램을 불러오지 못했습니다.';
+                    retryBtn.style.display = '';
+                    return;
+                }
 
                 var progRes = await sb.from('programs')
                     .select('id,day_date,start_time,is_all_day,title,description,category,location,sort_order,click_count')
@@ -450,6 +503,7 @@
 
                 if (progRes.error || !progRes.data) {
                     statusEl.textContent = '프로그램을 불러오지 못했습니다.';
+                    retryBtn.style.display = '';
                     return;
                 }
 
@@ -471,6 +525,7 @@
                 setInterval(highlightNowPlaying, 30000);
             }
 
+            retryBtn.addEventListener('click', init);
             init();
         })();
     </script>
