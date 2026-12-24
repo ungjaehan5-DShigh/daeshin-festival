@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>대신고 겨울 축제 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/locale/ko.js"></script>
+</head>
+<body>
+    <nav class="nav">
+        <a class="wordmark" href="#hero">
+            <svg class="spike" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z" fill="currentColor"/>
+            </svg>
+            <span>대신고 겨울 축제</span>
+        </a>
+        <ul class="nav-list">
+            <li><a href="#hero">홈</a></li>
+            <li><a href="#programs">프로그램</a></li>
+            <li><a href="#" id="intro-link">소개</a></li>
+            <li><a href="#inquiry">문의</a></li>
+        </ul>
+        <a href="#programs" class="btn btn-primary nav-cta">프로그램 보기</a>
+    </nav>
+
+    <header id="hero" class="hero">
+        <div class="hero-grid">
+            <div class="hero-copy">
+                <div class="hero-meta">
+                    <span class="badge badge-coral" x-data="countdown()" x-text="label"></span>
+                    <span class="presence" x-data="presence()" x-cloak x-show="count > 0">
+                        <span class="presence-dot"></span> 지금 <strong x-text="count"></strong>명 보는 중
+                    </span>
+                </div>
+                <p class="eyebrow">2026년 12월 20일 — 21일 · 대신고등학교</p>
+                <h1 class="display display-lg">하얀 겨울, 함께 빛나는 대신고 축제</h1>
+                <p class="lead">음악과 먹거리, 촛불행렬이 어우러지는 이틀간의 겨울밤.</p>
+                <div class="hero-actions">
+                    <a href="#programs" class="btn btn-primary">프로그램 보기</a>
+                    <button id="detail-btn" class="btn btn-secondary">자세히 보기</button>
+                </div>
+            </div>
+
+            <aside class="hero-card">
+                <div class="snow" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span>
+                </div>
+                <div class="hero-card-inner">
+                    <p class="hero-card-label">겨울 축제</p>
+                    <p class="hero-card-date">12.20<br><span>—</span> 21</p>
+                    <p class="hero-card-place">대신고등학교<br>운동장 및 특설 무대</p>
+                </div>
+            </aside>
+        </div>
+    </header>
+
+    <section id="announcements" class="announcements" x-data="announcements()">
+        <div class="container">
+            <h2 class="display display-md section-head">공지사항</h2>
+            <div class="announcement-list">
+                <template x-for="a in items" :key="a.id">
+                    <article class="announcement" :class="{ 'is-pinned': a.is_pinned }">
+                        <span class="announcement-tag" x-show="a.is_pinned">고정</span>
+                        <div class="announcement-body">
+                            <h3 x-text="a.title"></h3>
+                            <p x-text="a.body"></p>
+                        </div>
+                        <time class="announcement-date" x-text="formatDate(a.published_at)"></time>
+                    </article>
+                </template>
+                <p class="schedule-status" x-show="loaded && items.length === 0">등록된 공지가 없습니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="programs" class="schedule">
+        <div class="container">
+            <h2 class="display display-md section-head">축제 프로그램</h2>
+            <div class="days" id="days"></div>
+            <p class="schedule-status" id="schedule-status">프로그램을 불러오는 중…</p>
+        </div>
+    </section>
+
+    <section id="inquiry" class="inquiry" x-data="inquiryForm()">
+        <div class="container inquiry-grid">
+            <div class="inquiry-intro">
+                <h2 class="display display-md">문의하기</h2>
+                <p class="inquiry-lead">축제에 대해 궁금한 점이 있으면 남겨주세요. 학생회 담당자가 입력하신 이메일로 답변드립니다.</p>
+            </div>
+            <form class="inquiry-form" @submit.prevent="submit()">
+                <label class="field">
+                    <span>이름</span>
+                    <input type="text" x-model="form.name" required maxlength="40">
+                </label>
+                <label class="field">
+                    <span>이메일</span>
+                    <input type="email" x-model="form.email" maxlength="120" placeholder="답변을 받을 이메일">
+                </label>
+                <label class="field">
+                    <span>문의 내용</span>
+                    <textarea x-model="form.message" required rows="4" maxlength="500"></textarea>
+                </label>
+                <button type="submit" class="btn btn-primary" :disabled="sending" x-text="sending ? '전송 중…' : '문의 보내기'"></button>
+                <p class="inquiry-msg inquiry-done" x-show="done" x-cloak>접수되었습니다. 답변은 입력하신 이메일로 드립니다.</p>
+                <p class="inquiry-msg inquiry-error" x-show="error" x-text="error" x-cloak></p>
+            </form>
+        </div>
+    </section>
+
+    <section class="callout">
+        <div class="container callout-inner">
+            <h2 class="display display-sm">이틀간의 겨울밤, 함께 빛나요</h2>
+            <p class="callout-sub">학생과 선생님이 함께 기획한 특별한 시간. 친구들과 함께 축제에서 만나세요.</p>
+            <a href="#programs" class="btn btn-on-coral">프로그램 확인하기</a>
+        </div>
+    </section>
+
+    <div id="detail-modal" class="modal-overlay">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button class="modal-close" id="modal-close" aria-label="닫기">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <p class="modal-eyebrow">축제 소개</p>
+            <h2 id="modal-title" class="display display-sm">따뜻한 빛으로 채우는 겨울</h2>
+            <p class="modal-intro">올해 겨울, 대신고등학교에서는 학생과 선생님이 함께 기획한 축제가 열립니다. 음악과 먹거리, 체험과 나눔이 어우러진 이틀간의 특별한 시간을 직접 만나보세요.</p>
+            <div class="modal-info">
+                <div class="modal-row">
+                    <span class="modal-key">기간</span>
+                    <span class="modal-val">12월 20일 토 — 21일 일</span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-key">장소</span>
+                    <span class="modal-val">대신고등학교 운동장 및 특설 무대</span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-key">담당</span>
+                    <span class="modal-val">김민준 선생님 · 학생회 담당 축제 총괄</span>
+                </div>
+            </div>
+            <p class="modal-note">우천 시 일부 프로그램은 실내 체육관으로 이동해 진행됩니다.</p>
+        </div>
+    </div>
+
+    <footer id="contact" class="footer">
+        <div class="container footer-inner">
+            <a class="wordmark wordmark-dark" href="#hero">
+                <svg class="spike" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                    <path d="M7 0 L8 6 L14 7 L8 8 L7 14 L6 8 L0 7 L6 6 Z" fill="currentColor"/>
+                </svg>
+                <span>대신고 겨울 축제</span>
+            </a>
+            <p class="footer-copy">© 2026 대신고등학교 학생회 · 겨울 축제</p>
+        </div>
+    </footer>
+
+    <script>
+        var modal = document.getElementById('detail-modal');
+        var openBtn = document.getElementById('detail-btn');
+        var introLink = document.getElementById('intro-link');
+        var closeBtn = document.getElementById('modal-close');
+
+        function openModal(e) {
+            if (e) e.preventDefault();
+            modal.classList.add('open');
+        }
+        function closeModal() {
+            modal.classList.remove('open');
+        }
+
+        openBtn.addEventListener('click', openModal);
+        introLink.addEventListener('click', openModal);
+        closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeModal();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Day.js Korean locale
+        if (window.dayjs && dayjs.locale) dayjs.locale('ko');
+
+        // Supabase client + shared helpers (exposed for Alpine components)
+        var SUPABASE_URL = 'https://xjmivqghcidoqatyrrbj.supabase.co';
+        var SUPABASE_KEY = 'sb_publishable_uH_I-Nmww-syEmdYUVyNCg_AY5zVuV4';
+        var FESTIVAL_SLUG = 'daeshin-winter-2026';
+        var FESTIVAL_START = '2026-12-20T00:00:00';
+        var FESTIVAL_END = '2026-12-22T00:00:00';
+        var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        var _fidPromise;
+        function getFestivalId() {
+            if (!_fidPromise) {
+                _fidPromise = sb.from('festivals')
+                    .select('id').eq('slug', FESTIVAL_SLUG).single()
+                    .then(function (r) { return r.data && r.data.id; });
+            }
+            return _fidPromise;
+        }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+        /* ---------- Alpine components ---------- */
+        function countdown() {
+            return {
+                label: 'D-3',
+                init: function () {
+                    var start = dayjs(FESTIVAL_START);
+                    var end = dayjs(FESTIVAL_END);
+                    var self = this;
+                    var tick = function () {
+                        var now = dayjs();
+                        if (now.isBefore(start)) {
+                            var diff = start.diff(now);
+                            var d = Math.floor(diff / 86400000);
+                            var h = Math.floor((diff % 86400000) / 3600000);
+                            var m = Math.floor((diff % 3600000) / 60000);
+                            var s = Math.floor((diff % 60000) / 1000);
+                            self.label = d > 0 ? 'D-' + d : pad(h) + ':' + pad(m) + ':' + pad(s);
+                        } else if (now.isBefore(end)) {
+                            self.label = '축제 진행 중';
+                        } else {
+                            self.label = '축제 종료';
+                        }
+                    };
+                    tick();
+                    setInterval(tick, 1000);
+                }
+            };
+        }
+
+        function announcements() {
+            return {
+                items: [],
+                loaded: false,
+                init: function () {
+                    var self = this;
+                    getFestivalId().then(function (fid) {
+                        if (!fid) { self.loaded = true; return; }
+                        sb.from('announcements')
+                            .select('id,title,body,is_pinned,published_at')
+                            .eq('festival_id', fid)
+                            .not('published_at', 'is', null)
+                            .lte('published_at', new Date().toISOString())
+                            .order('is_pinned', { ascending: false })
+                            .order('published_at', { ascending: false })
+                            .then(function (r) {
+                                self.items = r.data || [];
+                                self.loaded = true;
+                            });
+                    });
+                },
+                formatDate: function (iso) {
+                    return iso ? dayjs(iso).format('YYYY.MM.DD') : '';
+                }
+            };
+        }
+
+        function inquiryForm() {
+            return {
+                form: { name: '', email: '', message: '' },
+                sending: false,
+                done: false,
+                error: '',
+                submit: function () {
+                    var self = this;
+                    self.sending = true;
+                    self.done = false;
+                    self.error = '';
+                    getFestivalId().then(function (fid) {
+                        if (!fid) { self.sending = false; self.error = '축제 정보를 찾지 못했습니다.'; return; }
+                        sb.from('inquiries').insert({
+                            festival_id: fid,
+                            name: self.form.name.trim(),
+                            email: self.form.email.trim() || null,
+                            message: self.form.message.trim()
+                        }).then(function (r) {
+                            self.sending = false;
+                            if (r.error) {
+                                self.error = '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+                            } else {
+                                self.done = true;
+                                self.form = { name: '', email: '', message: '' };
+                            }
+                        });
+                    });
+                }
+            };
+        }
+
+        function presence() {
+            return {
+                count: 0,
+                init: function () {
+                    var self = this;
+                    var key = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random());
+                    var ch = sb.channel('presence-festival', {
+                        config: { presence: { key: key } }
+                    });
+                    ch.on('presence', { event: 'sync' }, function () {
+                        self.count = Object.keys(ch.presenceState()).length;
+                    });
+                    ch.subscribe(function (status) {
+                        if (status === 'SUBSCRIBED') {
+                            ch.track({ online_at: new Date().toISOString() });
+                        }
+                    });
+                }
+            };
+        }
+
+        /* ---------- Programs schedule (render + realtime + now-playing) ---------- */
+        (function () {
+            var daysEl = document.getElementById('days');
+            var statusEl = document.getElementById('schedule-status');
+            var programsById = {};
+
+            function formatTime(p) {
+                if (p.is_all_day) return '종일';
+                return (p.start_time || '').slice(0, 5);
+            }
+
+            function dayLabel(dateStr) {
+                var parts = dateStr.split('-');
+                return Number(parts[1]) + ' / ' + Number(parts[2]);
+            }
+
+            function weekdayKo(dateStr) {
+                var parts = dateStr.split('-').map(Number);
+                return new Date(parts[0], parts[1] - 1, parts[2])
+                    .toLocaleDateString('ko-KR', { weekday: 'short' });
+            }
+
+            function renderProgram(p) {
+                var li = document.createElement('li');
+                li.className = 'program';
+                li.dataset.id = p.id;
+                li.tabIndex = 0;
+                li.setAttribute('role', 'button');
+                li.setAttribute('aria-label', p.title + ' — 관심 클릭');
+                li.innerHTML =
+                    '<span class="time">' + escapeHtml(formatTime(p)) + '</span>' +
+                    '<div class="prog">' +
+                        '<h4>' + escapeHtml(p.title) + '</h4>' +
+                        '<p>' + escapeHtml(p.description || '') + '</p>' +
+                        '<span class="click-count">관심 <strong>' + p.click_count + '</strong></span>' +
+                    '</div>';
+                li.addEventListener('click', function () { onCardClick(li, p); });
+                li.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onCardClick(li, p);
+                    }
+                });
+                return li;
+            }
+
+            function renderDay(dateStr, programs) {
+                var day = document.createElement('div');
+                day.className = 'day';
+                var head = document.createElement('div');
+                head.className = 'day-head';
+                head.innerHTML =
+                    '<span class="day-date">' + escapeHtml(dayLabel(dateStr)) + '</span>' +
+                    '<span class="day-name">' + escapeHtml(weekdayKo(dateStr)) + '</span>';
+                day.appendChild(head);
+                var list = document.createElement('ul');
+                list.className = 'day-list';
+                programs.forEach(function (p) { list.appendChild(renderProgram(p)); });
+                day.appendChild(list);
+                return day;
+            }
+
+            function updateCount(programId, count, flash) {
+                var li = daysEl.querySelector('.program[data-id="' + programId + '"]');
+                if (!li) return;
+                var strong = li.querySelector('.click-count strong');
+                if (strong) strong.textContent = String(count);
+                if (flash) {
+                    li.classList.add('clicked');
+                    setTimeout(function () { li.classList.remove('clicked'); }, 240);
+                }
+            }
+
+            async function onCardClick(li, p) {
+                var res = await sb.rpc('increment_program_click', { p_program_id: p.id });
+                if (res.error) return;
+                p.click_count += 1;
+                updateCount(p.id, p.click_count, false);
+                li.classList.add('clicked');
+                setTimeout(function () { li.classList.remove('clicked'); }, 240);
+            }
+
+            function subscribeClicks() {
+                sb.channel('programs-clicks')
+                    .on('postgres_changes',
+                        { event: 'UPDATE', schema: 'public', table: 'programs' },
+                        function (payload) {
+                            var row = payload.new;
+                            if (row && typeof row.click_count !== 'undefined') {
+                                updateCount(row.id, row.click_count, true);
+                                if (programsById[row.id]) programsById[row.id].click_count = row.click_count;
+                            }
+                        })
+                    .subscribe();
+            }
+
+            function highlightNowPlaying() {
+                var now = dayjs();
+                Object.keys(programsById).forEach(function (id) {
+                    var p = programsById[id];
+                    var li = daysEl.querySelector('.program[data-id="' + id + '"]');
+                    if (!li) return;
+                    var playing = false;
+                    if (!p.is_all_day && p.start_time) {
+                        var start = dayjs(p.day_date + 'T' + p.start_time);
+                        playing = now.isAfter(start.subtract(10, 'minute')) && now.isBefore(start.add(2, 'hour'));
+                    }
+                    li.classList.toggle('now-playing', playing);
+                });
+            }
+
+            async function init() {
+                var fid = await getFestivalId();
+                if (!fid) { statusEl.textContent = '프로그램을 불러오지 못했습니다.'; return; }
+
+                var progRes = await sb.from('programs')
+                    .select('id,day_date,start_time,is_all_day,title,description,category,location,sort_order,click_count')
+                    .eq('festival_id', fid)
+                    .order('day_date', { ascending: true })
+                    .order('sort_order', { ascending: true });
+
+                if (progRes.error || !progRes.data) {
+                    statusEl.textContent = '프로그램을 불러오지 못했습니다.';
+                    return;
+                }
+
+                statusEl.style.display = 'none';
+                progRes.data.forEach(function (p) { programsById[p.id] = p; });
+
+                var byDay = {};
+                progRes.data.forEach(function (p) {
+                    if (!byDay[p.day_date]) byDay[p.day_date] = [];
+                    byDay[p.day_date].push(p);
+                });
+
+                Object.keys(byDay).sort().forEach(function (d) {
+                    daysEl.appendChild(renderDay(d, byDay[d]));
+                });
+
+                subscribeClicks();
+                highlightNowPlaying();
+                setInterval(highlightNowPlaying, 30000);
+            }
+
+            init();
+        })();
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</body>
+</html>
